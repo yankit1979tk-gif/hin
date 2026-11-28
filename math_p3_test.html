@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小學三年級數學科 — 考試溫習練習</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Noto Sans TC 繁體中文字體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', '"PingFang TC"', '"Microsoft JhengHei"', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FAF8F5',
+            navy: '#1E3A8A',
+            warmYellow: '#F59E0B',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* 基礎滾動與字體平滑設定 */
+    html {
+      scroll-behavior: smooth;
+      font-family: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+    }
+
+    /* 移除數字輸入框預設上下箭頭，避免小朋友誤觸 */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* 列印專用樣式：一鍵轉換為乾淨的 A4 黑白紙本考卷 */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 15mm 16mm;
+      }
+
+      body {
+        background-color: #ffffff !important;
+        color: #000000 !important;
+        font-size: 11pt !important;
+        line-height: 1.5 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+
+      /* 隱藏所有互動按鈕、進度條、提示與批改結果 */
+      .no-print,
+      .hint-box,
+      .feedback-box,
+      .submit-bar,
+      .toast-msg {
+        display: none !important;
+      }
+
+      /* 顯示紙本考卷專屬的學生資料欄與應用題作答格 */
+      .print-only {
+        display: block !important;
+      }
+      .print-flex {
+        display: flex !important;
+      }
+
+      /* 移除卡片陰影與背景色，轉為簡潔紙本排版 */
+      .exam-card {
+        box-shadow: none !important;
+        border: none !important;
+        background: transparent !important;
+        padding: 0 !important;
+        margin-bottom: 14px !important;
+        break-inside: avoid;
+      }
+
+      .section-banner {
+        background-color: #f1f5f9 !important;
+        color: #000000 !important;
+        border-left: 4px solid #000000 !important;
+        border-radius: 0 !important;
+        padding: 4px 8px !important;
+        margin-bottom: 8px !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      /* 將網頁輸入框與下拉選單轉為紙本橫線 */
+      .math-input,
+      .math-select {
+        border: none !important;
+        border-bottom: 1px solid #000000 !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        color: transparent !important; /* 列印空白試卷時隱藏已填答案 */
+        min-width: 64px !important;
+        height: 22px !important;
+        padding: 0 4px !important;
+        appearance: none !important;
+        -webkit-appearance: none !important;
+      }
+
+      /* 若勾選「列印含答案」模式則顯示文字 */
+      body.print-with-answers .math-input,
+      body.print-with-answers .math-select {
+        color: #000000 !important;
+        font-weight: bold !important;
+      }
+
+      /* 應用題紙本列式作答框 */
+      .print-work-box {
+        display: flex !important;
+        flex-direction: column;
+        justify-content: space-between;
+        border: 1px solid #64748b !important;
+        height: 28mm !important;
+        margin-top: 6px !important;
+        padding: 6px 10px !important;
+      }
+
+      /* 確保在只看錯題模式下，列印時仍顯示全部題目 */
+      .question-item {
+        display: block !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 4px 0 !important;
+        margin-bottom: 8px !important;
+        background: transparent !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-cream text-slate-800 min-h-screen pb-20 selection:bg-amber-200 selection:text-blue-900">
+
+  <!-- 頂部通知訊息條 (取代 alert) -->
+  <div id="toastMessage" class="toast-msg fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden transition-all duration-300">
+    <div class="bg-blue-900 text-white px-5 py-3 rounded-2xl shadow-lg flex items-center gap-2.5 text-sm sm:text-base font-medium border border-blue-700">
+      <span id="toastIcon">✨</span>
+      <span id="toastText">提示訊息</span>
+    </div>
+  </div>
+
+  <!-- 紙本列印專屬：試卷標頭與學生資料欄 (僅列印時顯示) -->
+  <div class="print-only hidden max-w-4xl mx-auto mb-4 border-b-2 border-black pb-3">
+    <h1 class="text-2xl font-bold text-center tracking-wider mb-3">小學三年級數學科 — 考試溫習試卷</h1>
+    <div class="flex justify-between items-center text-sm mb-2">
+      <div>姓名：<span class="inline-block w-32 border-b border-black"></span></div>
+      <div>班別：<span class="inline-block w-24 border-b border-black"></span></div>
+      <div>日期：<span class="inline-block w-32 border-b border-black"></span></div>
+      <div class="border border-black px-4 py-1 font-bold">成績：　　 / 100</div>
+    </div>
+    <p class="text-xs text-slate-600">溫習範圍：四位數加減法、乘除計算與應用、時間與日曆、度量衡、圖形與角</p>
+  </div>
+
+  <!-- 網頁頂部導覽與儀表板 (列印時隱藏) -->
+  <header class="no-print sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-amber-200/80 shadow-sm">
+    <div class="max-w-4xl mx-auto px-4 py-3 sm:py-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <!-- 標題與副標 -->
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-800 to-blue-950 text-amber-300 flex items-center justify-center text-2xl font-black shadow-sm shrink-0">
+            數
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-black text-blue-950 tracking-tight">
+              小學三年級數學科 — 考試溫習練習
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-500">
+              共 <span class="font-bold text-blue-800">13</span> 題（滿分 100 分）｜適合手機、平板與電腦作答
+            </p>
+          </div>
+        </div>
+
+        <!-- 功能按鈕群組 -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- 目前得分徽章 -->
+          <div id="scoreBadge" class="bg-amber-50 border border-amber-300 text-amber-900 px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-1.5">
+            <span>🏆 得分：</span>
+            <span id="currentScoreDisplay" class="text-base font-black text-blue-900">尚未批改</span>
+          </div>
+
+          <!-- 重新練習按鈕 -->
+          <button type="button" onclick="confirmReset()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-bold text-sm transition flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>重新練習</span>
+          </button>
+
+          <!-- 列印試卷模式按鈕 -->
+          <button type="button" onclick="openPrintModal()" class="px-3.5 py-2 rounded-xl bg-blue-900 hover:bg-blue-800 active:scale-95 text-white font-bold text-sm shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            <span>列印試卷模式</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 鼓勵性作答進度條 -->
+      <div class="mt-3 pt-2.5 border-t border-slate-100">
+        <div class="flex items-center justify-between text-xs sm:text-sm mb-1.5">
+          <span id="encouragementText" class="font-bold text-blue-900 flex items-center gap-1.5">
+            <span>🌟</span> 加油！一題一題慢慢算，你一定做得到！
+          </span>
+          <span class="font-bold text-slate-600">
+            已完成 <span id="completedCount" class="text-blue-800">0</span> / 13 題
+          </span>
+        </div>
+        <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200/80">
+          <div id="progressBar" class="h-full bg-gradient-to-r from-amber-400 via-amber-500 to-emerald-500 rounded-full transition-all duration-500 ease-out" style="width: 0%;"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 批改結果總覽橫幅 (批改後顯示，列印時隱藏) -->
+  <section id="resultSummaryBanner" class="no-print hidden max-w-4xl mx-auto px-4 mt-6">
+    <div class="bg-white rounded-3xl p-5 sm:p-6 border-2 border-blue-900/15 shadow-md">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div id="resultMedal" class="w-16 h-16 rounded-2xl bg-amber-100 text-4xl flex items-center justify-center shrink-0">
+            🎉
+          </div>
+          <div>
+            <div class="flex items-baseline gap-2">
+              <span class="text-sm font-bold text-slate-500">本次測驗總分</span>
+              <span id="finalScoreBig" class="text-3xl sm:text-4xl font-black text-blue-900">100</span>
+              <span class="text-base font-bold text-slate-500">/ 100 分</span>
+            </div>
+            <p id="resultComment" class="text-sm sm:text-base font-medium text-slate-700 mt-1">
+              太棒了！全部題目都答對了！
+            </p>
+          </div>
+        </div>
+
+        <!-- 只看錯題篩選切換 -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="filterWrongBtn" type="button" onclick="toggleWrongOnly()" class="px-4 py-2.5 rounded-2xl border-2 border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 font-bold text-sm transition flex items-center gap-2 cursor-pointer">
+            <span id="filterWrongIcon">🔍</span>
+            <span id="filterWrongLabel">只看錯題 (<span id="wrongCountText">0</span> 題)</span>
+          </button>
+          <button type="button" onclick="resetQuiz()" class="px-4 py-2.5 rounded-2xl bg-blue-900 hover:bg-blue-800 text-white font-bold text-sm transition cursor-pointer">
+            再挑戰一次
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 主要試題作答區 -->
+  <main class="max-w-4xl mx-auto px-4 mt-6 space-y-6">
+
+    <!-- ==================== 第一部分：計算題 ==================== -->
+    <section class="exam-card bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-200/80">
+      <div class="section-banner bg-blue-50 border-l-4 border-blue-900 rounded-r-2xl px-4 py-2.5 mb-5 flex items-center justify-between">
+        <h2 class="text-base sm:text-lg font-black text-blue-950">
+          一、 計算題（直接寫出答案）
+        </h2>
+        <span class="no-print text-xs font-bold text-blue-800 bg-white px-2.5 py-1 rounded-lg border border-blue-100">
+          每題 6 分，共 30 分
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- 計算題 1 -->
+        <div id="card-c1" class="question-item p-4 rounded-2xl bg-slate-50/70 border border-slate-200/80 transition-all">
+          <div class="flex flex-wrap items-center gap-2 text-base sm:text-lg font-bold text-slate-800">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-blue-900 text-white text-sm font-black shrink-0">1</span>
+            <span class="tracking-wide">2,458 + 1,376 ＝</span>
+            <input id="c1" type="number" inputmode="numeric" placeholder="輸入答案" oninput="updateProgress()" class="math-input w-32 px-3 py-2 text-center text-lg font-bold bg-white border-2 border-slate-300 rounded-xl focus:border-blue-700 focus:ring-2 focus:ring-blue-200 outline-none transition" />
+            <span id="status-c1" class="no-print text-xl ml-auto"></span>
+          </div>
+          <div id="fb-c1" class="feedback-box hidden mt-3 p-3 rounded-xl text-sm"></div>
+        </div>
+
+        <!-- 計算題 2 -->
+        <div id="card-c2" class="question-item p-4 rounded-2xl bg-slate-50/70 border border-slate-200/80 transition-all">
+          <div class="flex flex-wrap items-center gap-2 text-base sm:text-lg font-bold text-slate-800">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-blue-900 text-white text-sm font-black shrink-0">2</span>
+            <span class="tracking-wide">5,000 − 2,684 ＝</span>
+            <input id="c2" type="number" inputmode="numeric" placeholder="輸入答案" oninput="updateProgress()" class="math-input w-32 px-3 py-2 text-center text-lg font-bold bg-white border-2 border-slate-300 rounded-xl focus:border-blue-700 focus:ring-2 focus:ring-blue-200 outline-none transition" />
+            <span id="status-c2" class="no-print text-xl ml-auto"></span>
+          </div>
+          <div id="fb-c2" class="feedback-box hidden mt-3 p-3 rounded-xl text-sm"></div>
+        </div>
+
+        <!-- 計算題 3 -->
+        <div id="card-c3" class="question-item p-4 rounded-2xl bg-slate-50/70 border border-slate-200/80 transition-all">
+          <div class="flex flex-wrap items-center gap-2 text-base sm:text-lg font-bold text-slate-800">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-blue-900 text-white text-sm font-black shrink-0">3</span>
+            <span class="tracking-wide">348 × 6 ＝</span>
+            <input id="c3" type="number" inputmode="numeric" placeholder="輸入答案" oninput="updateProgress()" class="math-input w-32 px-3 py-2 text-center text-lg font-bold bg-white border-2 border-slate-300 rounded-xl focus:border-blue-700 focus:ring-2 focus:ring-blue-200 outline-none transition" />
+            <span id="status-c3" class="no-print text-xl ml-auto"></span>
+          </div>
+          <div id="fb-c3" class="feedback-box hidden mt-3 p-3 rounded-xl text-sm"></div>
+        </div>
+
+        <!-- 計算題 4 (有餘數除法) -->
+        <div id="card-c4" class="question-item p-4 rounded-2xl bg-slate-50/70 border border-slate-200/80 transition-all">
+          <div class="flex flex-wrap items-center gap-2 text-base sm:text-lg font-bold text-slate-800">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-blue-900 text-white text-sm font-black shrink-0">4</span>
+            <span class="tracking-wide">75 ÷ 4 ＝</span>
+            <input id="c4_q" type="number" inputmode="numeric" placeholder="商" oninput="updateProgress()" class="math-input w-20 px-2 py-2 text-center text-lg font-bold bg-white border-2 border-slate-300 rounded-xl focus:border-blue-700 focus:ring-2 focus:ring-blue-200 outline-none transition" />
+            <span>……</span>
+            <input id="c4_r" type="number" inputmode="numeric" placeholder="餘數" oninput="updateProgress()" class="math-input w-20 px-2 py-2 text-center text-lg font-bold bg-white border-2 border-slate-300 rounded-xl focus:border-blue-700 focus:ring-2 focus:ring-blue-200 outline-none transition" />
+            <span id="status-c4" class="no-print text-xl ml-auto"></span>
+          </div>
+          <div id="fb-c4" class="feedback-box hidden mt-3 p-3 rounded-xl text-sm"></div>
+        </div>
+
+        <!-- 計算題 5 -->
+        <div id="card-c5" class="question-item p-4 rounded-2xl bg-slate-50/70 border border-slate-200/80 md:col-span-2 transition-all">
+          <div class="flex flex-wrap items-center gap-2 text-base sm:text-lg font-bold text-slate-800">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-blue-900 text-white text-sm font-black shrink-0">5</span>
+            <span class="tracking-wide">420 − 135 + 88 ＝</span>
+            <input id="c5" type="number" inputmode="numeric" placeholder="輸入答案" oninput="updateProgress()" class="math-input w-32 px-3 py-2 text-center text-lg font-bold bg-white border-2 border-slate-300 rounded-xl focus:border-blue-700 focus:ring-2 focus:ring-blue-200 outline-none transition" />
+            <span id="status-c5" class="no-print text-xl ml-auto"></span>
+          </div>
+          <div id="fb-c5" class="feedback-box hidden mt-3 p-3 rounded-xl text-sm"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 第二部分：填充題 ==================== -->
+    <section class="exam-card bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-200/80">
+      <div class="section-banner bg-amber-50 border-l-4 border-amber-500 rounded-r-2xl px-4 py-2.5 mb-5 flex items-center justify-between">
+        <h2 class="text-base sm:text-lg font-black text-blue-950">
+          二、 填充題（請選擇或輸入正確答案）
+        </h2>
+        <span class="no-print text-xs font-bold text-amber-900 bg-white px-2.5 py-1 rounded-lg border border-amber-200">
+          每題 8 分，共 40 分
+        </span>
+      </div>
+
+      <div class="space-y-4">
+        <!-- 填充題 1 -->
+        <div id="card-f1" class="question-item p-4 rounded-2xl bg-slate-50/70 border border-slate-200/80 transition-all">
+          <div class="flex items-start gap-3">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-amber-500 text-white text-sm font-black shrink-0 mt-0.5">1</span>
+            <div class="flex-1 leading-loose text-base sm:text-lg font-medium text-slate-800">
+              在 <strong class="text-blue-900 font-black">6,842</strong> 這個數中，「<strong class="text-blue-900 font-black">8</strong>」在
+              <select id="f1_pos8" onchange="updateProgress()" class="math-select mx-1 px-3 py-1.5 bg-white border-2 border-slate-300 rounded-xl font-bold text-blue-900 focus:border-blue-700 outline-none cursor-pointer">
+                <option value="">請選擇</option>
+                <option value="個">個</option>
+                <option value="十">十</option>
+                <option value="百">百</option>
+                <option value="千">千</option>
+              </select>
+              位，表示
+              <input id="f1_val8" type="number" inputmode="numeric" placeholder="數值" oninput="updateProgress()" class="math-input mx-1 w-24 px-2 py-1 text-center font-bold bg-white border-2 border-slate-300 rounded-xl focus:border-blue-700 outline-none" />
+              ；「<strong class="text-blue-900 font-black">6</strong>」在
+              <select id="f1_pos6" onchange="updateProgress()" class="math-select mx-1 px-3 py-1.5 bg-white border-2 border-slate-300 rounded-xl font-bold text-blue-900 focus:border-blue-700 outline-none cursor-pointer">
+                <option value="">請選擇</option>
+                <option value="個">個</option>
+                <option value="十">十</option>
+                <option value="百">百</option>
+                <option value="千">千</option>
+              </select>
+              位。
+            </div>
+            <span id="status-f1" class="no-print text-xl shrink-0"></span>
+          </div>
+          <div id="fb-f1" class="feedback-box hidden mt-3 p-3 rounded-xl text-sm"></div>
+        </div>
+
+        <!-- 填充題 2 -->
+        <div id="card-f2" class="question-item p-4 rounded-2xl bg-slate-50/70 border border-slate-200/80 transition-all">
+          <div class="flex items-start gap-3">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-amber-500 text-white text-sm font-black shrink-0 mt-0.5">2</span>
+            <div class="flex-1 leading-loose text-base sm:text-lg font-medium text-slate-800">
+              一個正方形有
+              <input id="f2_sides" type="number" inputmode="numeric" placeholder="數字" oninput="updateProgress()" class="math-input mx-1 w-20 px-2 py-1 text-center font-bold bg-white border-2 border-slate-300 rounded-xl focus:border-blue-700 outline-none" />
+              條相等的邊，每隻角都是
+              <select id="f2_angle" onchange="updateProgress()" class="math-select mx-1 px-3 py-1.5 bg-white border-2 border-slate-300 rounded-xl font-bold text-blue-900 focus:border-blue-700 outline-none cursor-pointer">
+                <option value="">請選擇</option>
+                <option value="銳">銳</option>
+                <option value="直">直</option>
+                <option value="鈍">鈍</option>
+              </select>
+              角。
+            </div>
+            <span id="status-f2" class="no-print text-xl shrink-0"></span>
+          </div>
+          <div id="fb-f2" class="feedback-box hidden mt-3 p-3 rounded-xl text-sm"></div>
+        </div>
+
+        <!-- 填充題 3 -->
+        <div id="card-f3" class="question-item p-4 rounded-2xl bg-slate-50/70 border border-slate-200/80 transition-all">
+          <div class="flex items-start gap-3">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-amber-500 text-white text-sm font-black shrink-0 mt-0.5">3</span>
+            <div class="flex-1 leading-loose text-base sm:text-lg font-medium text-slate-800">
+              小明早上 <strong class="text-blue-900 font-black">7:45</strong> 出門，經過 <strong class="text-blue-900 font-black">35</strong> 分鐘到達學校，他到達學校的時間是早上
+              <input id="f3_h" type="number" inputmode="numeric" placeholder="時" oninput="updateProgress()" class="math-input mx-1 w-20 px-2 py-1 text-center font-bold bg-white border-2 border-slate-300 rounded-xl focus:border-blue-700 outline-none" />
+              時
+              <input id="f3_m" type="number" inputmode="numeric" placeholder="分" oninput="updateProgress()" class="math-input mx-1 w-20 px-2 py-1 text-center font-bold bg-white border-2 border-slate-300 rounded-xl focus:border-blue-700 outline-none" />
+              分。
+            </div>
+            <span id="status-f3" class="no-print text-xl shrink-0"></span>
+          </div>
+          <div id="fb-f3" class="feedback-box hidden mt-3 p-3 rounded-xl text-sm"></div>
+        </div>
+
+        <!-- 填充題 4 (度量單位) -->
+        <div id="card-f4" class="question-item p-4 rounded-2xl bg-slate-50/70 border border-slate-200/80 transition-all">
+          <div class="flex items-start gap-3">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-amber-500 text-white text-sm font-black shrink-0 mt-0.5">4</span>
+            <div class="flex-1 text-base sm:text-lg font-medium text-slate-800">
+              <p class="mb-2">填上合適的度量單位（<span class="text-blue-900 font-bold">厘米、米、克、公斤、毫升、升</span>）：</p>
+              <ul class="space-y-2.5 pl-2 sm:pl-4">
+                <li class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-amber-600 font-bold">•</span>
+                  <span>一瓶盒裝牛奶的容量約是 250</span>
+                  <select id="f4_u1" onchange="updateProgress()" class="math-select px-3 py-1.5 bg-white border-2 border-slate-300 rounded-xl font-bold text-blue-900 focus:border-blue-700 outline-none cursor-pointer">
+                    <option value="">選擇單位</option>
+                    <option value="厘米">厘米</option>
+                    <option value="米">米</option>
+                    <option value="克">克</option>
+                    <option value="公斤">公斤</option>
+                    <option value="毫升">毫升</option>
+                    <option value="升">升</option>
+                  </select>
+                  <span>。</span>
+                </li>
+                <li class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-amber-600 font-bold">•</span>
+                  <span>一包白米的重量約是 5</span>
+                  <select id="f4_u2" onchange="updateProgress()" class="math-select px-3 py-1.5 bg-white border-2 border-slate-300 rounded-xl font-bold text-blue-900 focus:border-blue-700 outline-none cursor-pointer">
+                    <option value="">選擇單位</option>
+                    <option value="厘米">厘米</option>
+                    <option value="米">米</option>
+                    <option value="克">克</option>
+                    <option value="公斤">公斤</option>
+                    <option value="毫升">毫升</option>
+                    <option value="升">升</option>
+                  </select>
+                  <span>。</span>
+                </li>
+                <li class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-amber-600 font-bold">•</span>
+                  <span>課室黑板的長度約是 3</span>
+                  <select id="f4_u3" onchange="updateProgress()" class="math-select px-3 py-1.5 bg-white border-2 border-slate-300 rounded-xl font-bold text-blue-900 focus:border-blue-700 outline-none cursor-pointer">
+                    <option value="">選擇單位</option>
+                    <option value="厘米">厘米</option>
+                    <option value="米">米</option>
+                    <option value="克">克</option>
+                    <option value="公斤">公斤</option>
+                    <option value="毫升">毫升</option>
+                    <option value="升">升</option>
+                  </select>
+                  <span>。</span>
+                </li>
+              </ul>
+            </div>
+            <span id="status-f4" class="no-print text-xl shrink-0"></span>
+          </div>
+          <div id="fb-f4" class="feedback-box hidden mt-3 p-3 rounded-xl text-sm"></div>
+        </div>
+
+        <!-- 填充題 5 (日曆推算) -->
+        <div id="card-f5" class="question-item p-4 rounded-2xl bg-slate-50/70 border border-slate-200/80 transition-all">
+          <div class="flex items-start gap-3">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-amber-500 text-white text-sm font-black shrink-0 mt-0.5">5</span>
+            <div class="flex-1 leading-loose text-base sm:text-lg font-medium text-slate-800">
+              今年 <strong class="text-blue-900 font-black">11 月 1 日</strong>是星期日，那麼 <strong class="text-blue-900 font-black">11 月 10 日</strong>是星期
+              <select id="f5_day" onchange="updateProgress()" class="math-select mx-1 px-3 py-1.5 bg-white border-2 border-slate-300 rounded-xl font-bold text-blue-900 focus:border-blue-700 outline-none cursor-pointer">
+                <option value="">請選擇</option>
+                <option value="一">一</option>
+                <option value="二">二</option>
+                <option value="三">三</option>
+                <option value="四">四</option>
+                <option value="五">五</option>
+                <option value="六">六</option>
+                <option value="日">日</option>
+              </select>
+              。
+            </div>
+            <span id="status-f5" class="no-print text-xl shrink-0"></span>
+          </div>
+          <div id="fb-f5" class="feedback-box hidden mt-3 p-3 rounded-xl text-sm"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 第三部分：應用題 ==================== -->
+    <section class="exam-card bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-200/80">
+      <div class="section-banner bg-emerald-50 border-l-4 border-emerald-600 rounded-r-2xl px-4 py-2.5 mb-5 flex items-center justify-between">
+        <h2 class="text-base sm:text-lg font-black text-blue-950">
+          三、 應用題（請列式計算及寫出答案）
+        </h2>
+        <span class="no-print text-xs font-bold text-emerald-900 bg-white px-2.5 py-1 rounded-lg border border-emerald-200">
+          每題 10 分，共 30 分
+        </span>
+      </div>
+
+      <div class="space-y-5">
+        <!-- 應用題 1 -->
+        <div id="card-w1" class="question-item p-4 sm:p-5 rounded-2xl bg-slate-50/70 border border-slate-200/80 transition-all">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-emerald-600 text-white text-sm font-black shrink-0">1</span>
+              <h3 class="text-base sm:text-lg font-black text-blue-950">文具店進貨</h3>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="toggleHint('hint-w1')" class="no-print px-3 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs sm:text-sm font-bold transition flex items-center gap-1 cursor-pointer">
+                <span>💡</span> 提示
+              </button>
+              <span id="status-w1" class="no-print text-xl"></span>
+            </div>
+          </div>
+
+          <p class="mt-2.5 text-base sm:text-lg text-slate-800 leading-relaxed">
+            文具店原有原子筆 <strong class="text-blue-900">1,260</strong> 枝，今天再購入 <strong class="text-blue-900">895</strong> 枝，賣出 <strong class="text-blue-900">640</strong> 枝後，還剩原子筆多少枝？
+          </p>
+
+          <!-- 提示內容 -->
+          <div id="hint-w1" class="hint-box hidden mt-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-950">
+            <strong>💡 解題小提示：</strong>先用「加法」算出原有加上購入後共有多少枝，再用「減法」減去賣出的數量喔！
+          </div>
+
+          <!-- 網頁互動算式草稿與答案欄 -->
+          <div class="no-print mt-4 space-y-3 bg-white p-3.5 rounded-2xl border border-slate-200">
+            <div>
+              <label for="w1_expr" class="block text-xs font-bold text-slate-500 mb-1">算式草稿區（選填，幫助自己思考）：</label>
+              <input id="w1_expr" type="text" placeholder="例如：1260 + 895 - 640" class="w-full px-3 py-2 text-sm sm:text-base bg-slate-50 border border-slate-200 rounded-xl focus:border-blue-700 focus:bg-white outline-none transition" />
+            </div>
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <span class="font-bold text-blue-950 text-base">答：還剩原子筆</span>
+              <input id="w1_ans" type="number" inputmode="numeric" placeholder="輸入答案" oninput="updateProgress()" class="math-input w-32 px-3 py-2 text-center text-lg font-bold bg-amber-50/40 border-2 border-slate-300 rounded-xl focus:border-blue-700 focus:bg-white outline-none transition" />
+              <span class="font-bold text-blue-950 text-base">枝。</span>
+            </div>
+          </div>
+
+          <!-- 紙本列印專用列式區 -->
+          <div class="print-work-box hidden">
+            <span class="text-xs text-slate-500">列式計算：</span>
+            <div class="text-sm">答：還剩原子筆 <span class="inline-block w-24 border-b border-black"></span> 枝。</div>
+          </div>
+
+          <div id="fb-w1" class="feedback-box hidden mt-3 p-3.5 rounded-xl text-sm"></div>
+        </div>
+
+        <!-- 應用題 2 -->
+        <div id="card-w2" class="question-item p-4 sm:p-5 rounded-2xl bg-slate-50/70 border border-slate-200/80 transition-all">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-emerald-600 text-white text-sm font-black shrink-0">2</span>
+              <h3 class="text-base sm:text-lg font-black text-blue-950">分組活動</h3>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="toggleHint('hint-w2')" class="no-print px-3 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs sm:text-sm font-bold transition flex items-center gap-1 cursor-pointer">
+                <span>💡</span> 提示
+              </button>
+              <span id="status-w2" class="no-print text-xl"></span>
+            </div>
+          </div>
+
+          <p class="mt-2.5 text-base sm:text-lg text-slate-800 leading-relaxed">
+            三年級有 <strong class="text-blue-900">98</strong> 名學生參加手工班，每 <strong class="text-blue-900">8</strong> 人分成一組，最多可以分成多少組？還餘多少人？
+          </p>
+
+          <!-- 提示內容 -->
+          <div id="hint-w2" class="hint-box hidden mt-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-950">
+            <strong>💡 解題小提示：</strong>把 98 名學生每 8 人分一組，就是計算 <strong>98 ÷ 8</strong>，「商」就是組數，「餘數」就是剩下的人數！
+          </div>
+
+          <!-- 網頁互動算式草稿與答案欄 -->
+          <div class="no-print mt-4 space-y-3 bg-white p-3.5 rounded-2xl border border-slate-200">
+            <div>
+              <label for="w2_expr" class="block text-xs font-bold text-slate-500 mb-1">算式草稿區（選填，幫助自己思考）：</label>
+              <input id="w2_expr" type="text" placeholder="例如：98 ÷ 8" class="w-full px-3 py-2 text-sm sm:text-base bg-slate-50 border border-slate-200 rounded-xl focus:border-blue-700 focus:bg-white outline-none transition" />
+            </div>
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <span class="font-bold text-blue-950 text-base">答：最多可以分成</span>
+              <input id="w2_g" type="number" inputmode="numeric" placeholder="組數" oninput="updateProgress()" class="math-input w-24 px-2 py-2 text-center text-lg font-bold bg-amber-50/40 border-2 border-slate-300 rounded-xl focus:border-blue-700 focus:bg-white outline-none transition" />
+              <span class="font-bold text-blue-950 text-base">組，還餘</span>
+              <input id="w2_r" type="number" inputmode="numeric" placeholder="人數" oninput="updateProgress()" class="math-input w-24 px-2 py-2 text-center text-lg font-bold bg-amber-50/40 border-2 border-slate-300 rounded-xl focus:border-blue-700 focus:bg-white outline-none transition" />
+              <span class="font-bold text-blue-950 text-base">人。</span>
+            </div>
+          </div>
+
+          <!-- 紙本列印專用列式區 -->
+          <div class="print-work-box hidden">
+            <span class="text-xs text-slate-500">列式計算：</span>
+            <div class="text-sm">答：最多可以分成 <span class="inline-block w-16 border-b border-black"></span> 組，還餘 <span class="inline-block w-16 border-b border-black"></span> 人。</div>
+          </div>
+
+          <div id="fb-w2" class="feedback-box hidden mt-3 p-3.5 rounded-xl text-sm"></div>
+        </div>
+
+        <!-- 應用題 3 -->
+        <div id="card-w3" class="question-item p-4 sm:p-5 rounded-2xl bg-slate-50/70 border border-slate-200/80 transition-all">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-emerald-600 text-white text-sm font-black shrink-0">3</span>
+              <h3 class="text-base sm:text-lg font-black text-blue-950">買書支出</h3>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="toggleHint('hint-w3')" class="no-print px-3 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs sm:text-sm font-bold transition flex items-center gap-1 cursor-pointer">
+                <span>💡</span> 提示
+              </button>
+              <span id="status-w3" class="no-print text-xl"></span>
+            </div>
+          </div>
+
+          <p class="mt-2.5 text-base sm:text-lg text-slate-800 leading-relaxed">
+            一本故事書售 <strong class="text-blue-900">68</strong> 元，哥哥買了 <strong class="text-blue-900">4</strong> 本，付出一張 <strong class="text-blue-900">500</strong> 元鈔票，應找回多少元？
+          </p>
+
+          <!-- 提示內容 -->
+          <div id="hint-w3" class="hint-box hidden mt-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-950">
+            <strong>💡 解題小提示：</strong>先用「乘法」（68 × 4）算出 4 本故事書一共多少元，再用付出的 500 元減去書費就是找回的錢！
+          </div>
+
+          <!-- 網頁互動算式草稿與答案欄 -->
+          <div class="no-print mt-4 space-y-3 bg-white p-3.5 rounded-2xl border border-slate-200">
+            <div>
+              <label for="w3_expr" class="block text-xs font-bold text-slate-500 mb-1">算式草稿區（選填，幫助自己思考）：</label>
+              <input id="w3_expr" type="text" placeholder="例如：500 - 68 × 4" class="w-full px-3 py-2 text-sm sm:text-base bg-slate-50 border border-slate-200 rounded-xl focus:border-blue-700 focus:bg-white outline-none transition" />
+            </div>
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <span class="font-bold text-blue-950 text-base">答：應找回</span>
+              <input id="w3_ans" type="number" inputmode="numeric" placeholder="輸入答案" oninput="updateProgress()" class="math-input w-32 px-3 py-2 text-center text-lg font-bold bg-amber-50/40 border-2 border-slate-300 rounded-xl focus:border-blue-700 focus:bg-white outline-none transition" />
+              <span class="font-bold text-blue-950 text-base">元。</span>
+            </div>
+          </div>
+
+          <!-- 紙本列印專用列式區 -->
+          <div class="print-work-box hidden">
+            <span class="text-xs text-slate-500">列式計算：</span>
+            <div class="text-sm">答：應找回 <span class="inline-block w-24 border-b border-black"></span> 元。</div>
+          </div>
+
+          <div id="fb-w3" class="feedback-box hidden mt-3 p-3.5 rounded-xl text-sm"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 底部交卷批改按鈕區 (列印時隱藏) -->
+    <div class="submit-bar no-print pt-2 pb-6 flex flex-col sm:flex-row items-center justify-center gap-4">
+      <button type="button" onclick="gradeExam()" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-blue-900 to-blue-800 hover:from-blue-800 hover:to-blue-700 active:scale-95 text-white font-black text-lg shadow-lg shadow-blue-900/20 transition flex items-center justify-center gap-2.5 cursor-pointer">
+        <span>✅</span>
+        <span>提交並批改試卷</span>
+      </button>
+    </div>
+
+  </main>
+
+  <!-- 自訂確認重設對話框 (取代 confirm()) -->
+  <div id="resetModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 text-center">
+      <div class="w-14 h-14 rounded-2xl bg-amber-100 text-amber-600 text-3xl flex items-center justify-center mx-auto mb-3">
+        🔄
+      </div>
+      <h3 class="text-lg font-black text-slate-900">確定要重新練習嗎？</h3>
+      <p class="text-sm text-slate-600 mt-1.5">目前的作答紀錄將會清空，讓你可以重新挑戰一次！</p>
+      <div class="mt-5 flex items-center gap-3">
+        <button type="button" onclick="closeModal('resetModal')" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition cursor-pointer">
+          先不要
+        </button>
+        <button type="button" onclick="resetQuiz()" class="flex-1 py-2.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white font-bold text-sm transition cursor-pointer">
+          確定清空
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 自訂列印選項對話框 -->
+  <div id="printModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-12 h-12 rounded-2xl bg-blue-100 text-blue-900 text-2xl flex items-center justify-center shrink-0">
+          🖨️
+        </div>
+        <div>
+          <h3 class="text-lg font-black text-slate-900">列印紙本試卷設定</h3>
+          <p class="text-xs text-slate-500">已自動最佳化為 A4 黑白考卷排版</p>
+        </div>
+      </div>
+      <p class="text-sm text-slate-600 leading-relaxed mb-4">
+        系統會自動隱藏網頁按鈕與彩色背景，並加上「姓名、班別、日期、成績欄」及應用題作答橫線。請選擇列印方式：
+      </p>
+      <div class="space-y-2.5">
+        <button type="button" onclick="executePrint(false)" class="w-full py-3 px-4 rounded-2xl bg-blue-900 hover:bg-blue-800 text-white font-bold text-sm flex items-center justify-between transition cursor-pointer">
+          <span>📄 列印空白試卷（給小朋友書寫練習）</span>
+          <span>→</span>
+        </button>
+        <button type="button" onclick="executePrint(true)" class="w-full py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm flex items-center justify-between transition cursor-pointer">
+          <span>📝 保留目前已填寫的內容並列印</span>
+          <span>→</span>
+        </button>
+      </div>
+      <button type="button" onclick="closeModal('printModal')" class="w-full mt-3 py-2 text-xs font-bold text-slate-500 hover:text-slate-800 cursor-pointer">
+        取消返回
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * 題庫與標準答案設定（共 13 題，滿分 100 分）
+     * - 第一部分計算題：5 題 × 6 分 = 30 分
+     * - 第二部分填充題：5 題 × 8 分 = 40 分
+     * - 第三部分應用題：3 題 × 10 分 = 30 分
+     */
+    const QUESTIONS = [
+      // 一、計算題
+      {
+        id: 'c1',
+        points: 6,
+        fields: ['c1'],
+        check: () => numVal('c1') === 3834,
+        answerText: '3,834',
+        explanation: '直式加法從個位加起，注意進位：2,458 + 1,376 = 3,834。'
+      },
+      {
+        id: 'c2',
+        points: 6,
+        fields: ['c2'],
+        check: () => numVal('c2') === 2316,
+        answerText: '2,316',
+        explanation: '連續退位減法：5,000 − 2,684 = 2,316（可用 2,316 + 2,684 = 5,000 驗算）。'
+      },
+      {
+        id: 'c3',
+        points: 6,
+        fields: ['c3'],
+        check: () => numVal('c3') === 2088,
+        answerText: '2,088',
+        explanation: '三位數乘以一位數：8×6=48（寫8進4），40×6=240（加進位40得280，寫8進2），300×6=1800（加進位200得2000），合起來是 2,088。'
+      },
+      {
+        id: 'c4',
+        points: 6,
+        fields: ['c4_q', 'c4_r'],
+        check: () => numVal('c4_q') === 18 && numVal('c4_r') === 3,
+        answerText: '商 18 …… 餘 3',
+        explanation: '75 ÷ 4：十位 7 ÷ 4 商 1 餘 3；個位 35 ÷ 4 商 8 餘 3（餘數 3 小於除數 4）。'
+      },
+      {
+        id: 'c5',
+        points: 6,
+        fields: ['c5'],
+        check: () => numVal('c5') === 373,
+        answerText: '373',
+        explanation: '加減混合計算由左至右依序計算：先算 420 − 135 = 285，再算 285 + 88 = 373。'
+      },
+
+      // 二、填充題
+      {
+        id: 'f1',
+        points: 8,
+        fields: ['f1_pos8', 'f1_val8', 'f1_pos6'],
+        check: () => strVal('f1_pos8') === '百' && numVal('f1_val8') === 800 && strVal('f1_pos6') === '千',
+        answerText: '百、800、千',
+        explanation: '6,842 從右到左分別是：個位(2)、十位(4)、百位(8)、千位(6)。百位上的「8」表示 8 個百，即 800。'
+      },
+      {
+        id: 'f2',
+        points: 8,
+        fields: ['f2_sides', 'f2_angle'],
+        check: () => numVal('f2_sides') === 4 && strVal('f2_angle') === '直',
+        answerText: '4、直',
+        explanation: '正方形的特徵是：有 4 條長度相等的邊，而且 4 隻角都是直角（90°）。'
+      },
+      {
+        id: 'f3',
+        points: 8,
+        fields: ['f3_h', 'f3_m'],
+        check: () => numVal('f3_h') === 8 && numVal('f3_m') === 20,
+        answerText: '8 時 20 分',
+        explanation: '從 7:45 經過 15 分鐘是 8:00，還剩下 35 − 15 = 20 分鐘，所以到達時間是早上 8 時 20 分。'
+      },
+      {
+        id: 'f4',
+        points: 8,
+        fields: ['f4_u1', 'f4_u2', 'f4_u3'],
+        check: () => strVal('f4_u1') === '毫升' && strVal('f4_u2') === '公斤' && strVal('f4_u3') === '米',
+        answerText: '毫升、公斤、米',
+        explanation: '盒裝牛奶容量較小用「毫升」；白米較重用「公斤」；課室黑板較長用「米」。'
+      },
+      {
+        id: 'f5',
+        points: 8,
+        fields: ['f5_day'],
+        check: () => strVal('f5_day') === '二',
+        answerText: '星期二',
+        explanation: '11 月 1 日是星期日，過一星期（+7 天）11 月 8 日也是星期日，再往後數 2 天（9日星期一、10日星期二）。'
+      },
+
+      // 三、應用題
+      {
+        id: 'w1',
+        points: 10,
+        fields: ['w1_ans'],
+        check: () => numVal('w1_ans') === 1515,
+        answerText: '1,515 枝',
+        explanation: '列式：1,260 + 895 − 640 = 2,155 − 640 = 1,515（枝）<br>答：還剩原子筆 1,515 枝。'
+      },
+      {
+        id: 'w2',
+        points: 10,
+        fields: ['w2_g', 'w2_r'],
+        check: () => numVal('w2_g') === 12 && numVal('w2_r') === 2,
+        answerText: '12 組，還餘 2 人',
+        explanation: '列式：98 ÷ 8 = 12（組）…… 2（人）<br>答：最多可以分成 12 組，還餘 2 人。'
+      },
+      {
+        id: 'w3',
+        points: 10,
+        fields: ['w3_ans'],
+        check: () => numVal('w3_ans') === 228,
+        answerText: '228 元',
+        explanation: '先算 4 本書共多少元：68 × 4 = 272（元），再用 500 − 272 = 228（元）<br>綜合算式：500 − 68 × 4 = 228（元）<br>答：應找回 228 元。'
+      }
+    ];
+
+    let isGraded = false;
+    let showWrongOnly = false;
+    let wrongQuestionIds = [];
+
+    // 取得數字輸入值（若空白回傳 NaN）
+    function numVal(id) {
+      const el = document.getElementById(id);
+      if (!el || el.value.trim() === '') return NaN;
+      return Number(el.value.trim());
+    }
+
+    // 取得字串輸入/選擇值
+    function strVal(id) {
+      const el = document.getElementById(id);
+      return el ? el.value.trim() : '';
+    }
+
+    // 顯示輕量提示訊息
+    let toastTimer = null;
+    function showToast(text, icon = '✨') {
+      const toast = document.getElementById('toastMessage');
+      document.getElementById('toastText').textContent = text;
+      document.getElementById('toastIcon').textContent = icon;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 3000);
+    }
+
+    // 切換應用題提示顯示
+    function toggleHint(hintId) {
+      const box = document.getElementById(hintId);
+      if (box) {
+        box.classList.toggle('hidden');
+      }
+    }
+
+    // 即時更新頂部作答進度條與鼓勵語
+    function updateProgress() {
+      let completed = 0;
+      QUESTIONS.forEach(q => {
+        const allFilled = q.fields.every(fid => {
+          const el = document.getElementById(fid);
+          return el && el.value.trim() !== '';
+        });
+        if (allFilled) completed++;
+      });
+
+      const total = QUESTIONS.length;
+      const pct = Math.round((completed / total) * 100);
+      document.getElementById('completedCount').textContent = completed;
+      document.getElementById('progressBar').style.width = pct + '%';
+
+      const encEl = document.getElementById('encouragementText');
+      if (completed === 0) {
+        encEl.innerHTML = '<span>🌟</span> 加油！一題一題慢慢算，你一定做得到！';
+      } else if (completed < 5) {
+        encEl.innerHTML = '<span>🚀</span> 很棒的開始！繼續保持專心喔！';
+      } else if (completed < 10) {
+        encEl.innerHTML = '<span>💪</span> 完成超過一半啦，再接再厲！';
+      } else if (completed < total) {
+        encEl.innerHTML = '<span>🔥</span> 快要全部完成了，最後衝刺！';
+      } else {
+        encEl.innerHTML = '<span>🎯</span> 全部題目都填好啦！檢查一下就可以交卷囉！';
+      }
+    }
+
+    // 批改試卷並展開解析
+    function gradeExam() {
+      try {
+        let totalScore = 0;
+        wrongQuestionIds = [];
+
+        QUESTIONS.forEach(q => {
+          const isCorrect = q.check();
+          const card = document.getElementById('card-' + q.id);
+          const statusEl = document.getElementById('status-' + q.id);
+          const fbEl = document.getElementById('fb-' + q.id);
+
+          // 重設卡片邊框色
+          card.classList.remove('border-slate-200/80', 'border-emerald-400', 'bg-emerald-50/40', 'border-rose-400', 'bg-rose-50/40');
+          fbEl.classList.remove('hidden', 'bg-emerald-100/80', 'text-emerald-950', 'border-emerald-300', 'bg-rose-100/80', 'text-rose-950', 'border-rose-300');
+
+          if (isCorrect) {
+            totalScore += q.points;
+            card.classList.add('border-emerald-400', 'bg-emerald-50/40');
+            statusEl.innerHTML = '<span title="答對了" class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-emerald-500 text-white text-base font-black shadow-xs">✓</span>';
+            fbEl.classList.add('bg-emerald-100/80', 'text-emerald-950', 'border', 'border-emerald-300');
+            fbEl.innerHTML = `
+              <div class="font-bold text-emerald-800 mb-1">✅ 答對了！（+${q.points} 分）</div>
+              <div class="text-slate-700 leading-relaxed"><strong>解題步驟：</strong>${q.explanation}</div>
+            `;
+          } else {
+            wrongQuestionIds.push(q.id);
+            card.classList.add('border-rose-400', 'bg-rose-50/40');
+            statusEl.innerHTML = '<span title="再想想看" class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-rose-500 text-white text-base font-black shadow-xs">✕</span>';
+            fbEl.classList.add('bg-rose-100/80', 'text-rose-950', 'border', 'border-rose-300');
+            fbEl.innerHTML = `
+              <div class="font-bold text-rose-800 mb-1">❌ 再加油！正確答案是：<span class="underline decoration-2">${q.answerText}</span></div>
+              <div class="text-slate-800 leading-relaxed"><strong>解題步驟：</strong>${q.explanation}</div>
+            `;
+          }
+        });
+
+        isGraded = true;
+        showWrongOnly = false;
+        applyWrongFilter();
+
+        // 更新頂部與結果橫幅分數
+        document.getElementById('currentScoreDisplay').textContent = totalScore + ' / 100 分';
+        document.getElementById('finalScoreBig').textContent = totalScore;
+        document.getElementById('wrongCountText').textContent = wrongQuestionIds.length;
+
+        const medalEl = document.getElementById('resultMedal');
+        const commentEl = document.getElementById('resultComment');
+        if (totalScore === 100) {
+          medalEl.textContent = '🏆';
+          commentEl.textContent = '太厲害了！100 分滿分！你已經完全掌握三年級數學重點囉！';
+        } else if (totalScore >= 80) {
+          medalEl.textContent = '🌟';
+          commentEl.textContent = '表現非常優秀！只要再把錯題看一次就更完美了！';
+        } else if (totalScore >= 60) {
+          medalEl.textContent = '👍';
+          commentEl.textContent = '不錯喔！已經及格了，點選「只看錯題」練習一下不熟的地方吧！';
+        } else {
+          medalEl.textContent = '💪';
+          commentEl.textContent = '沒關係，溫習就是為了找出不會的地方！看看下面的解題步驟再試一次吧！';
+        }
+
+        const banner = document.getElementById('resultSummaryBanner');
+        banner.classList.remove('hidden');
+        banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast(`批改完成！你獲得了 ${totalScore} 分！`, '🎉');
+      } catch (err) {
+        console.error(err);
+        showToast('批改時發生一點小問題，請再試一次。', '⚠️');
+      }
+    }
+
+    // 切換「只看錯題」篩選
+    function toggleWrongOnly() {
+      if (!isGraded) return;
+      if (wrongQuestionIds.length === 0) {
+        showToast('你全部都答對了，沒有錯題喔！', '🏆');
+        return;
+      }
+      showWrongOnly = !showWrongOnly;
+      applyWrongFilter();
+    }
+
+    function applyWrongFilter() {
+      const btn = document.getElementById('filterWrongBtn');
+      const label = document.getElementById('filterWrongLabel');
+
+      QUESTIONS.forEach(q => {
+        const card = document.getElementById('card-' + q.id);
+        if (showWrongOnly && !wrongQuestionIds.includes(q.id)) {
+          card.classList.add('hidden');
+        } else {
+          card.classList.remove('hidden');
+        }
+      });
+
+      if (showWrongOnly) {
+        btn.classList.remove('bg-rose-50', 'text-rose-800', 'border-rose-200');
+        btn.classList.add('bg-rose-600', 'text-white', 'border-rose-600');
+        label.innerHTML = `顯示全部題目 (目前僅顯示 ${wrongQuestionIds.length} 題錯題)`;
+      } else {
+        btn.classList.remove('bg-rose-600', 'text-white', 'border-rose-600');
+        btn.classList.add('bg-rose-50', 'text-rose-800', 'border-rose-200');
+        label.innerHTML = `只看錯題 (<span id="wrongCountText">${wrongQuestionIds.length}</span> 題)`;
+      }
+    }
+
+    // 開啟確認重設對話框
+    function confirmReset() {
+      const modal = document.getElementById('resetModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    // 開啟列印選項對話框
+    function openPrintModal() {
+      const modal = document.getElementById('printModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal(modalId) {
+      const modal = document.getElementById(modalId);
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // 執行列印
+    function executePrint(withAnswers) {
+      closeModal('printModal');
+      if (withAnswers) {
+        document.body.classList.add('print-with-answers');
+      } else {
+        document.body.classList.remove('print-with-answers');
+      }
+      setTimeout(() => {
+        window.print();
+      }, 150);
+    }
+
+    // 重設所有題目與狀態
+    function resetQuiz() {
+      closeModal('resetModal');
+      isGraded = false;
+      showWrongOnly = false;
+      wrongQuestionIds = [];
+
+      // 清空所有輸入框與下拉選單
+      document.querySelectorAll('input').forEach(inp => inp.value = '');
+      document.querySelectorAll('select').forEach(sel => sel.selectedIndex = 0);
+
+      // 隱藏所有提示與批改回饋
+      document.querySelectorAll('.hint-box, .feedback-box').forEach(el => el.classList.add('hidden'));
+      document.getElementById('resultSummaryBanner').classList.add('hidden');
+
+      // 還原卡片樣式與狀態圖示
+      QUESTIONS.forEach(q => {
+        const card = document.getElementById('card-' + q.id);
+        card.classList.remove('hidden', 'border-emerald-400', 'bg-emerald-50/40', 'border-rose-400', 'bg-rose-50/40');
+        card.classList.add('border-slate-200/80');
+        document.getElementById('status-' + q.id).innerHTML = '';
+      });
+
+      document.getElementById('currentScoreDisplay').textContent = '尚未批改';
+      updateProgress();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast('已清空作答紀錄，可以重新開始練習囉！', '🔄');
+    }
+  </script>
+</body>
+</html>
